@@ -1,0 +1,161 @@
+
+name: SUAT Kişisel Finans APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Android proje dosyalarını oluştur
+        run: |
+          mkdir -p app/src/main/java/com/suat/finans
+          mkdir -p app/src/main/res/values
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SUAT_Kisisel_Finans"
+          include(":app")
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.suat.finans'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.suat.finans'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="SUAT Kişisel Finans"
+                  android:usesCleartextTraffic="false">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/suat/finans/MainActivity.java <<'EOF'
+          package com.suat.finans;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.view.Gravity;
+          import android.widget.*;
+
+          public class MainActivity extends Activity {
+              LinearLayout layout;
+
+              void text(String value, int size) {
+                  TextView t = new TextView(this);
+                  t.setText(value);
+                  t.setTextSize(size);
+                  t.setTextColor(Color.WHITE);
+                  t.setPadding(16,16,16,16);
+                  layout.addView(t);
+              }
+
+              void button(String value) {
+                  Button b = new Button(this);
+                  b.setText(value);
+                  layout.addView(b);
+              }
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  ScrollView scroll = new ScrollView(this);
+                  layout = new LinearLayout(this);
+                  layout.setOrientation(LinearLayout.VERTICAL);
+                  layout.setPadding(20,30,20,20);
+                  layout.setBackgroundColor(Color.rgb(18,24,38));
+                  scroll.addView(layout);
+                  setContentView(scroll);
+
+                  text("SUAT KİŞİSEL FİNANS", 26);
+                  text("Finansal durumun tek ekranda", 16);
+                  text("Toplam Bakiye: 0,00 TL", 22);
+                  text("Gelir: 0,00 TL", 18);
+                  text("Gider: 0,00 TL", 18);
+                  text("Kredi Kartı Borçları: 0,00 TL", 18);
+                  text("Krediler: 0,00 TL", 18);
+                  text("Nakit Akışı Tahmini", 22);
+                  text("7 / 30 / 60 / 90 günlük görünüm", 16);
+                  button("Gelir Ekle");
+                  button("Gider Ekle");
+                  button("Hesaplar");
+                  button("Kredi Kartları");
+                  button("Krediler");
+                  button("Ödeme Takvimi");
+                  button("Bütçe");
+                  button("Finansal Hedefler");
+              }
+          }
+          EOF
+
+      - name: APK derle
+        run: gradle assembleDebug
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SUAT-Kisisel-Finans-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
